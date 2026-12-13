@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOLARTRACK – Solar Energy Intelligence Platform</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --black:#03050a;
+  --navy:#071226;
+  --card:#0b162c;
+  --card-alt:#091122;
+  --line:#182b4d;
+  --blue:#2563eb;
+  --sky:#38bdf8;
+  --gold:#f5b727;
+  --gold-soft:rgba(245,183,39,.15);
+  --white:#ffffff;
+  --text:#f1f5f9;
+  --mute:#94a3b8;
+  --ok:#38bdf8;
+  --bad:#ef4444;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:var(--black);color:var(--text);display:flex;min-height:100vh}
+
+/* Sidebar */
+aside{width:270px;flex:0 0 270px;background:linear-gradient(180deg,#000000 0%,#061024 100%);border-right:1px solid var(--line);color:var(--text);padding:24px 16px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh;z-index:10}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 18px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.brand-icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--gold),#d97706);display:grid;place-items:center;color:#000;box-shadow:0 0 16px rgba(245,183,39,.35)}
+.brand-text h2{margin:0;font-size:1.15rem;letter-spacing:.06em;color:var(--white);font-weight:800}
+.brand-text span{display:block;font-size:.7rem;color:var(--gold);font-weight:600;letter-spacing:.02em;margin-top:2px}
+
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav a{display:flex;align-items:flex-start;gap:12px;padding:11px 12px;border-radius:10px;color:var(--mute);text-decoration:none;transition:all .2s;border:1px solid transparent}
+.nav a svg{width:19px;height:19px;margin-top:2px;flex-shrink:0;color:var(--sky)}
+.nav a .nav-label{display:flex;flex-direction:column}
+.nav a strong{font-size:.9rem;color:var(--white);font-weight:600}
+.nav a small{font-size:.72rem;color:var(--mute);margin-top:2px;line-height:1.25}
+.nav a:hover{background:rgba(37,99,235,.15);border-color:rgba(56,189,248,.25)}
+.nav a.active{background:linear-gradient(90deg,rgba(37,99,235,.28),rgba(245,183,39,.12));border-color:var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.nav a.active svg{color:var(--gold)}
+
+.side-foot{margin-top:auto;padding:14px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:.74rem;color:var(--mute);line-height:1.5}
+.side-foot strong{color:var(--gold)}
+
+/* Main Layout */
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{background:rgba(3,5,10,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:16px 28px;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:8}
+.topbar-title h1{margin:0;font-size:1.25rem;color:var(--white);display:flex;align-items:center;gap:10px}
+.topbar-title h1 .badge{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:999px;background:var(--gold-soft);color:var(--gold);border:1px solid rgba(245,183,39,.4)}
+.topbar-title p{margin:3px 0 0;color:var(--mute);font-size:.8rem}
+
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input,button,.btn{font:inherit;font-size:.85rem;padding:8px 13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--white);transition:all .2s}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button,.btn{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--white)}
+button.primary:hover{background:#1d4ed8;box-shadow:0 0 12px rgba(37,99,235,.5)}
+button.gold{background:var(--gold);border-color:var(--gold);color:#000}
+button.gold:hover{background:#eab308;box-shadow:0 0 12px rgba(245,183,39,.45)}
+button.ghost:hover,.btn:hover{background:#132547;border-color:var(--sky)}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+.pill{display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);color:#fca5a5;font-size:.78rem;font-weight:700}
+.pill.on{background:rgba(56,189,248,.15);border-color:rgba(56,189,248,.4);color:var(--sky)}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+
+main{padding:24px 28px;max-width:1540px;width:100%;margin:0 auto;flex:1}
+
+/* Section Headers */
+.section-block{scroll-margin-top:90px;margin-bottom:32px}
+.section-banner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.section-banner h2{margin:0;font-size:1.1rem;color:var(--white);display:flex;align-items:center;gap:8px}
+.section-banner h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--gold);display:inline-block}
+.section-banner span{font-size:.8rem;color:var(--mute)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:16px}
+.kpi{background:linear-gradient(145deg,var(--card),var(--card-alt));border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 16px rgba(0,0,0,.45);position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--gold));opacity:.75}
+.kpi .top{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.kpi .ic{width:34px;height:34px;border-radius:9px;background:rgba(37,99,235,.18);border:1px solid rgba(56,189,248,.25);color:var(--gold);display:grid;place-items:center;font-size:1rem}
+.kpi .val{font-size:1.85rem;font-weight:800;margin-top:10px;color:var(--white)}
+.kpi .val small{font-size:.88rem;color:var(--gold);font-weight:600;margin-left:3px}
+.kpi .sub{font-size:.74rem;color:var(--mute);margin-top:4px}
+
+/* Grid & Cards */
+.grid-2-1{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:1100px){.grid-2-1,.grid-3{grid-template-columns:1fr}}
+@media(max-width:850px){aside{display:none}.grid-2{grid-template-columns:1fr}.topbar{padding:14px 16px}main{padding:18px 16px}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,.45);min-width:0}
+.card h3{margin:0 0 4px;font-size:1rem;color:var(--white)}
+.card .desc{margin:0 0 14px;color:var(--mute);font-size:.8rem}
+.chart-wrap{height:290px;position:relative}
+
+/* Orientation Dial */
+.dial{position:relative;width:200px;height:200px;max-width:100%;margin:14px auto;border-radius:50%;background:radial-gradient(circle,#0b162c 0%,#081224 65%,#0f254a 100%);border:2px solid var(--gold);box-shadow:0 0 24px rgba(245,183,39,.15),inset 0 0 0 8px #040812}
+.dial .m{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--gold);border:2px solid var(--white);box-shadow:0 0 12px var(--gold);transform:translate(-50%,-50%);transition:all .35s;z-index:2}
+.dial:before,.dial:after{content:"";position:absolute;background:#1e3a6e}
+.dial:before{left:50%;top:8px;bottom:8px;width:1px}
+.dial:after{top:50%;left:8px;right:8px;height:1px}
+.dial-label{position:absolute;font-size:.7rem;color:var(--gold);font-weight:700}
+.dial-label.n{top:10px;left:50%;transform:translateX(-50%)}
+.dial-label.s{bottom:10px;left:50%;transform:translateX(-50%)}
+.dial-label.w{left:10px;top:50%;transform:translateY(-50%)}
+.dial-label.e{right:10px;top:50%;transform:translateY(-50%)}
+.orientation-values{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.orientation-values div{background:#060d1b;border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center}
+.orientation-values span{display:block;color:var(--mute);font-size:.72rem;text-transform:uppercase}
+.orientation-values strong{display:block;color:var(--white);font-size:1.15rem;margin-top:3px}
+
+/* Export Cards */
+.export-card{display:flex;flex-direction:column;justify-content:space-between;gap:14px;background:linear-gradient(160deg,#0b162c,#070e1d)}
+.export-tag{display:inline-block;padding:3px 9px;border-radius:6px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;width:fit-content}
+.tag-pdf{background:rgba(245,183,39,.18);color:var(--gold);border:1px solid rgba(245,183,39,.35)}
+.tag-csv{background:rgba(56,189,248,.18);color:var(--sky);border:1px solid rgba(56,189,248,.35)}
+.tag-xlsx{background:rgba(37,99,235,.25);color:#93c5fd;border:1px solid rgba(37,99,235,.5)}
+
+/* Settings Form */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:.78rem;color:var(--mute);font-weight:600}
+.field input,.field select{width:100%}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--gold);background:#060d1b}
+tbody tr:hover{background:rgba(37,99,235,.08)}
+tbody tr:last-child td{border-bottom:0}
+.empty{text-align:center;color:var(--mute);padding:24px}
+
+.note{margin-top:12px;color:var(--mute);font-size:.76rem;line-height:1.5}
+.note code{color:var(--gold);background:#060d1b;padding:2px 6px;border-radius:4px;border:1px solid var(--line)}
+footer{text-align:center;padding:22px;color:var(--mute);font-size:.76rem;border-top:1px solid var(--line);background:#020408}
+footer strong{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </div>
+    <div class="brand-text">
+      <h2>SOLARTRACK</h2>
+      <span>Solar Energy Intelligence Platform</span>
+    </div>
+  </div>
+
+  <nav class="nav" id="sideNav">
+    <a class="active" href="#overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <div class="nav-label">
+        <strong>Overview</strong>
+        <small>System performance and KPIs</small>
+      </div>
+    </a>
+    <a href="#live-monitoring">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <div class="nav-label">
+        <strong>Live Monitoring</strong>
+        <small>Power, voltage and current</small>
+      </div>
+    </a>
+    <a href="#energy-analytics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg>
+      <div class="nav-label">
+        <strong>Energy Analytics</strong>
+        <small>Generation trends &amp; logs</small>
+      </div>
+    </a>
+    <a href="#reports-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+      <div class="nav-label">
+        <strong>Reports &amp; Export</strong>
+        <small>PDF, CSV and Excel reports</small>
+      </div>
+    </a>
+    <a href="#system-settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <div class="nav-label">
+        <strong>System Settings</strong>
+        <small>Data sources and configuration</small>
+      </div>
+    </a>
+  </nav>
+
+  <div class="side-foot">
+    <strong>Dual-Axis Telemetry</strong><br>
+    LDR Optical Array · ACS712 Current &amp; Voltage Divider Telemetry
+  </div>
+</aside>
+
+<div class="content">
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1>SOLARTRACK </h1>
+      <p>Solar Energy Intelligence Platform · Real-Time Telemetry &amp; Dual-Axis Tracking</p>
+    </div>
+    <div class="controls">
+      <select id="mode" aria-label="Data source">
+        <option value="demo">(Simulated)</option>
+        <option value="serial">USB Arduino (Web Serial)</option>
+        <option value="server">Python Server (/api/data)</option>
+      </select>
+      <button class="primary" id="startBtn">▶ Start Monitoring</button>
+      <button class="ghost" id="stopBtn">■ Stop</button>
+      <div class="pill" id="statusPill"><i></i><span id="statusText">Offline</span></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. OVERVIEW -->
+    <section class="section-block" id="overview">
+      <div class="section-banner">
+        <h2>Overview</h2>
+        <span>System performance and KPIs</span>
+      </div>
+      <div class="kpis" aria-label="System performance KPIs">
+        <div class="kpi">
+          <div class="top"><span>Live Power Output</span><span class="ic">⚡</span></div>
+          <div class="val" id="pwr">-- <small>W</small></div>
+          <div class="sub" id="peakPwr">Peak: -- W</div>
+        </div>
+        <div class="kpi">
+          <div class="top"><span>Panel Voltage</span><span class="ic">⎓</span></div>
+          <div class="val" id="volt">-- <small>V</small></div>
+          <div class="sub" id="avgVolt">Avg: -- V</div>
+        </div>
+        <div class="kpi">
+          <div class="top"><span>Panel Current</span><span class="ic">↯</span></div>
+          <div class="val" id="cur">-- <small>A</small></div>
+          <div class="sub" id="peakCur">Peak: -- A · Avg: -- A</div>
+        </div>
+        <div class="kpi">
+          <div class="top"><span>Cumulative Energy</span><span class="ic">◈</span></div>
+          <div class="val" id="energy">0.000 <small>Wh</small></div>
+          <div class="sub" id="eff">Tracking Efficiency: --%</div>
+        </div>
+        <div class="kpi">
+          <div class="top"><span>Tracker Angles</span><span class="ic">◎</span></div>
+          <div class="val" id="angles">--° / --°</div>
+          <div class="sub">Azimuth / Elevation</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LIVE MONITORING -->
+    <section class="section-block" id="live-monitoring">
+      <div class="section-banner">
+        <h2>Live Monitoring</h2>
+        <span>Power, voltage and current</span>
+      </div>
+      <div class="grid-2-1">
+        <article class="card">
+          <h3>Real-Time Power, Voltage &amp; Current Telemetry</h3>
+          <p class="desc">Multi-axis synchronized waveform across active solar array</p>
+          <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
+        </article>
+        <article class="card">
+          <h3>Dual-Axis Panel Orientation</h3>
+          <p class="desc">Live azimuth &amp; elevation tracker lock</p>
+          <div class="dial" aria-label="Panel orientation indicator">
+            <span class="dial-label n">N</span><span class="dial-label s">S</span>
+            <span class="dial-label w">W</span><span class="dial-label e">E</span>
+            <div class="m" id="marker" style="left:50%;top:50%"></div>
+          </div>
+          <div class="orientation-values">
+            <div><span>Azimuth</span><strong id="azDetail">--°</strong></div>
+            <div><span>Elevation</span><strong id="elDetail">--°</strong></div>
+          </div>
+          <p class="note">Gold beacon indicates real-time solar vector alignment.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. ENERGY ANALYTICS -->
+    <section class="section-block" id="energy-analytics">
+      <div class="section-banner">
+        <h2>Energy Analytics</h2>
+        <span id="sampleCount">0 telemetry samples recorded</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px">
+        <article class="card">
+          <h3>Cumulative Energy Yield (Wh)</h3>
+          <p class="desc">Integrated watt-hours harvested during current monitoring session</p>
+          <div class="chart-wrap" style="height:230px"><canvas id="energyChart"></canvas></div>
+        </article>
+        <article class="card">
+          <h3>Power vs. Current Distribution</h3>
+          <p class="desc">Instantaneous power curve and load stability profile</p>
+          <div class="chart-wrap" style="height:230px"><canvas id="powerChart"></canvas></div>
+        </article>
+      </div>
+
+      <article class="card table-wrap">
+        <h3>Recent Telemetry Stream</h3>
+        <p class="desc">Latest high-precision sensor readings</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Time (s)</th>
+              <th>Power (W)</th>
+              <th>Voltage (V)</th>
+              <th>Current (A)</th>
+              <th>Energy (Wh)</th>
+              <th>Azimuth (°)</th>
+              <th>Elevation (°)</th>
+            </tr>
+          </thead>
+          <tbody id="logBody">
+            <tr><td class="empty" colspan="7">No readings yet. Click <strong>Start Monitoring</strong> to stream telemetry.</td></tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+
+    <!-- 4. REPORTS & EXPORT -->
+    <section class="section-block" id="reports-export">
+      <div class="section-banner">
+        <h2>Reports &amp; Export</h2>
+        <span>PDF, CSV and Excel reports</span>
+      </div>
+      <div class="grid-3">
+        <article class="card export-card">
+          <div>
+            <span class="export-tag tag-pdf">PDF Executive Report</span>
+            <h3 style="margin-top:10px">Formatted Performance PDF</h3>
+            <p class="desc">Generates a branded SOLARTRACK executive summary with KPI metrics, peak power stats, and telemetry log table.</p>
+          </div>
+          <button class="gold" id="pdfBtn">⬇ Download PDF Report</button>
+        </article>
+
+        <article class="card export-card">
+          <div>
+            <span class="export-tag tag-csv">Raw Data CSV</span>
+            <h3 style="margin-top:10px">Standard CSV Dataset</h3>
+            <p class="desc">Exports clean comma-separated values (time, power, voltage, current, energy, azimuth, elevation) for external pipelines.</p>
+          </div>
+          <button class="primary" id="csvBtn">⬇ Export CSV File</button>
+        </article>
+
+        <article class="card export-card">
+          <div>
+            <span class="export-tag tag-xlsx">Excel Workbook (.xlsx)</span>
+            <h3 style="margin-top:10px">Multi-Sheet Excel Analytics</h3>
+            <p class="desc">Creates a native <code>.xlsx</code> workbook containing both a KPI Summary tab and complete Telemetry Data tab.</p>
+          </div>
+          <button class="primary" id="xlsxBtn">⬇ Export Excel (.xlsx)</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. SYSTEM SETTINGS -->
+    <section class="section-block" id="system-settings">
+      <div class="section-banner">
+        <h2>System Settings</h2>
+        <span>Data sources and configuration</span>
+      </div>
+      <article class="card">
+        <h3>Telemetry Source &amp; Hardware Calibration</h3>
+        <p class="desc">Configure polling intervals, nominal array parameters, and connection endpoints</p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="settingsMode">Active Data Source</label>
+            <select id="settingsMode">
+              <option value="demo">(Simulated Solar Curve)</option>
+              <option value="serial">USB Arduino (Web Serial API)</option>
+              <option value="server">Python Backend (/api/data)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="baudRate">Serial Baud Rate</label>
+            <select id="baudRate">
+              <option value="9600" selected>9600 bps (Standard)</option>
+              <option value="115200">115200 bps (High-Speed)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pollMs">Sampling Interval (ms)</label>
+            <input type="number" id="pollMs" value="500" min="100" max="10000" step="100">
+          </div>
+          <div class="field">
+            <label for="nomVoltage">Nominal Array Voltage (V)</label>
+            <input type="number" id="nomVoltage" value="18.0" min="1" max="1000" step="0.5">
+          </div>
+          <div class="field">
+            <label for="ratedWatts">Rated Panel Capacity (W)</label>
+            <input type="number" id="ratedWatts" value="25.0" min="1" max="50000" step="1">
+          </div>
+          <div class="field">
+            <label for="apiEndpoint">Python Server Endpoint</label>
+            <input type="text" id="apiEndpoint" value="/api/data">
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="gold" id="applySettingsBtn">✓ Apply Configuration</button>
+          <button class="ghost" id="resetDataBtn">↺ Clear Session Data</button>
+        </div>
+        <p class="note">
+          <strong>Hardware Protocol:</strong> Arduino serial accepts <code>current,azimuth,elevation</code> (voltage inferred from nominal setting) or <code>voltage,current,azimuth,elevation</code>. Python server JSON supports <code>{"latest":{"v":18.2,"i":0.85,"az":92,"el":76}}</code>.
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <strong>SOLARTRACK</strong> · Solar Energy Intelligence Platform · Dual-Axis Tracking &amp; Telemetry Console
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX_CHART_POINTS = 100;
+const MAX_LOG_ROWS = 12;
+
+let rows = []; // [t, power, voltage, current, energyWh, azimuth, elevation]
+let timer = null;
+let port = null;
+let reader = null;
+let running = false;
+let startTime = Date.now();
+let lastSampleTime = null;
+let cumulativeWh = 0;
+
+let config = {
+  baudRate: 9600,
+  pollMs: 500,
+  nomVoltage: 18.0,
+  ratedWatts: 25.0,
+  apiEndpoint: '/api/data'
+};
+
+// Synchronize topbar and settings source dropdowns
+$('mode').addEventListener('change', e => { $('settingsMode').value = e.target.value; });
+$('settingsMode').addEventListener('change', e => { $('mode').value = e.target.value; });
+
+// Active sidebar link highlighting on scroll
+const navLinks = document.querySelectorAll('#sideNav a');
+navLinks.forEach(link => {
+  link.addEventListener('click', () => {
+    navLinks.forEach(l => l.classList.remove('active'));
+    link.classList.add('active');
+  });
+});
+
+// Charts Setup (Black, Blue, Gold, White palette)
+const commonScales = {
+  x: {
+    ticks: { color: '#94a3b8', maxTicksLimit: 8 },
+    grid: { color: '#142442' }
+  }
+};
+
+const liveChart = new Chart($('liveChart'), {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      {
+        label: 'Power (W)',
+        data: [],
+        borderColor: '#f5b727',
+        backgroundColor: 'rgba(245,183,39,.16)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0,
+        borderWidth: 2.2,
+        yAxisID: 'yPower'
+      },
+      {
+        label: 'Voltage (V)',
+        data: [],
+        borderColor: '#38bdf8',
+        backgroundColor: 'transparent',
+        tension: 0.3,
+        pointRadius: 0,
+        borderWidth: 2,
+        yAxisID: 'yVI'
+      },
+      {
+        label: 'Current (A)',
+        data: [],
+        borderColor: '#ffffff',
+        backgroundColor: 'transparent',
+        borderDash: [4, 3],
+        tension: 0.3,
+        pointRadius: 0,
+        borderWidth: 1.8,
+        yAxisID: 'yVI'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    interaction: { intersect: false, mode: 'index' },
+    scales: {
+      x: { ...commonScales.x, title: { display: true, text: 'Elapsed Time (s)', color: '#94a3b8' } },
+      yPower: {
+        type: 'linear',
+        position: 'left',
+        beginAtZero: true,
+        title: { display: true, text: 'Power (W)', color: '#f5b727' },
+        ticks: { color: '#f5b727' },
+        grid: { color: '#142442' }
+      },
+      yVI: {
+        type: 'linear',
+        position: 'right',
+        beginAtZero: true,
+        title: { display: true, text: 'Voltage (V) / Current (A)', color: '#38bdf8' },
+        ticks: { color: '#38bdf8' },
+        grid: { drawOnChartArea: false }
+      }
+    },
+    plugins: { legend: { labels: { color: '#f1f5f9' } } }
+  }
+});
+
+const energyChart = new Chart($('energyChart'), {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [{
+      label: 'Cumulative Energy (Wh)',
+      data: [],
+      borderColor: '#f5b727',
+      backgroundColor: 'rgba(245,183,39,.2)',
+      fill: true,
+      tension: 0.25,
+      pointRadius: 0,
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    scales: {
+      x: commonScales.x,
+      y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#142442' } }
+    },
+    plugins: { legend: { labels: { color: '#f1f5f9' } } }
+  }
+});
+
+const powerChart = new Chart($('powerChart'), {
+  type: 'bar',
+  data: {
+    labels: [],
+    datasets: [{
+      label: 'Instantaneous Power (W)',
+      data: [],
+      backgroundColor: 'rgba(37,99,235,.75)',
+      borderColor: '#38bdf8',
+      borderWidth: 1,
+      borderRadius: 4
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    scales: {
+      x: commonScales.x,
+      y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#142442' } }
+    },
+    plugins: { legend: { labels: { color: '#f1f5f9' } } }
+  }
+});
+
+function setStatus(on, message) {
+  $('statusPill').classList.toggle('on', on);
+  $('statusText').textContent = message;
+}
+
+function updateLog(t, power, voltage, current, energyWh, azimuth, elevation) {
+  const body = $('logBody');
+  if (body.querySelector('.empty')) body.innerHTML = '';
+  const tr = document.createElement('tr');
+  [
+    t.toFixed(2),
+    power.toFixed(2),
+    voltage.toFixed(2),
+    current.toFixed(3),
+    energyWh.toFixed(4),
+    azimuth.toFixed(1),
+    elevation.toFixed(1)
+  ].forEach((val, idx) => {
+    const td = document.createElement('td');
+    td.textContent = val;
+    if (idx === 1) td.style.color = '#f5b727';
+    if (idx === 1) td.style.fontWeight = '700';
+    tr.appendChild(td);
+  });
+  body.prepend(tr);
+  while (body.children.length > MAX_LOG_ROWS) body.removeChild(body.lastChild);
+}
+
+function addSample(voltage, current, azimuth, elevation) {
+  if (![voltage, current, azimuth, elevation].every(Number.isFinite)) return;
+  const now = Date.now();
+  const t = (now - startTime) / 1000;
+  const dtHours = lastSampleTime ? (now - lastSampleTime) / 3600000 : 0;
+  lastSampleTime = now;
+
+  const power = voltage * current;
+  cumulativeWh += power * dtHours;
+
+  rows.push([t, power, voltage, current, cumulativeWh, azimuth, elevation]);
+
+  const powers = rows.map(r => r[1]);
+  const voltages = rows.map(r => r[2]);
+  const currents = rows.map(r => r[3]);
+
+  const peakP = Math.max(...powers);
+  const avgV = voltages.reduce((a, b) => a + b, 0) / voltages.length;
+  const peakI = Math.max(...currents);
+  const avgI = currents.reduce((a, b) => a + b, 0) / currents.length;
+  const eff = Math.min(100, (power / config.ratedWatts) * 100);
+
+  $('pwr').innerHTML = `${power.toFixed(2)} <small>W</small>`;
+  $('peakPwr').textContent = `Peak: ${peakP.toFixed(2)} W`;
+
+  $('volt').innerHTML = `${voltage.toFixed(2)} <small>V</small>`;
+  $('avgVolt').textContent = `Avg: ${avgV.toFixed(2)} V`;
+
+  $('cur').innerHTML = `${current.toFixed(3)} <small>A</small>`;
+  $('peakCur').textContent = `Peak: ${peakI.toFixed(3)} A · Avg: ${avgI.toFixed(3)} A`;
+
+  $('energy').innerHTML = `${cumulativeWh.toFixed(3)} <small>Wh</small>`;
+  $('eff').textContent = `Array Load: ${eff.toFixed(1)}% of ${config.ratedWatts}W`;
+
+  $('angles').textContent = `${azimuth.toFixed(0)}° / ${elevation.toFixed(0)}°`;
+  $('azDetail').textContent = `${azimuth.toFixed(1)}°`;
+  $('elDetail').textContent = `${elevation.toFixed(1)}°`;
+
+  const x = Math.max(8, Math.min(92, 50 + (azimuth - 90) / 90 * 42));
+  const y = Math.max(8, Math.min(92, 50 - (elevation - 90) / 90 * 42));
+  $('marker').style.left = `${x}%`;
+  $('marker').style.top = `${y}%`;
+
+  const recent = rows.slice(-MAX_CHART_POINTS);
+  const labels = recent.map(r => r[0].toFixed(0) + 's');
+
+  liveChart.data.labels = labels;
+  liveChart.data.datasets[0].data = recent.map(r => r[1]);
+  liveChart.data.datasets[1].data = recent.map(r => r[2]);
+  liveChart.data.datasets[2].data = recent.map(r => r[3]);
+  liveChart.update('none');
+
+  energyChart.data.labels = labels;
+  energyChart.data.datasets[0].data = recent.map(r => r[4]);
+  energyChart.update('none');
+
+  const recentBars = rows.slice(-24);
+  powerChart.data.labels = recentBars.map(r => r[0].toFixed(0) + 's');
+  powerChart.data.datasets[0].data = recentBars.map(r => r[1]);
+  powerChart.update('none');
+
+  updateLog(t, power, voltage, current, cumulativeWh, azimuth, elevation);
+  $('sampleCount').textContent = `${rows.length} telemetry sample${rows.length === 1 ? '' : 's'} recorded`;
+}
+
+function handleLine(line) {
+  const parts = line.trim().split(',').map(Number);
+  if (parts.length === 3 && parts.every(Number.isFinite)) {
+    // Legacy format: current, azimuth, elevation
+    addSample(config.nomVoltage, parts[0], parts[1], parts[2]);
+  } else if (parts.length >= 4 && parts.slice(0, 4).every(Number.isFinite)) {
+    // Extended format: voltage, current, azimuth, elevation
+    addSample(parts[0], parts[1], parts[2], parts[3]);
+  }
+}
+
+function startDemo() {
+  setStatus(true, 'Live');
+  timer = setInterval(() => {
+    const t = (Date.now() - startTime) / 1000;
+    const current = Math.max(0.05, 1.15 * Math.abs(Math.sin(t / 28)) + 0.06 * Math.random());
+    const voltage = config.nomVoltage + 0.45 * Math.cos(t / 18) + (Math.random() - 0.5) * 0.15;
+    const azimuth = 90 + 45 * Math.sin(t / 40);
+    const elevation = 65 + 22 * Math.cos(t / 35);
+    addSample(voltage, current, azimuth, elevation);
+  }, config.pollMs);
+}
+
+async function startSerial() {
+  if (!('serial' in navigator)) {
+    setStatus(false, 'Web Serial Unsupported');
+    alert('USB serial requires Chrome or Edge over HTTPS or localhost.');
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort();
+    if (!running) return;
+    await port.open({ baudRate: Number(config.baudRate) });
+    if (!running) { await port.close(); port = null; return; }
+    setStatus(true, 'Arduino Connected');
+    const decoder = new TextDecoderStream();
+    const pipeClosed = port.readable.pipeTo(decoder.writable).catch(() => {});
+    reader = decoder.readable.getReader();
+    let buffer = '';
+    while (running) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      lines.forEach(handleLine);
+    }
+    reader.releaseLock();
+    reader = null;
+    await pipeClosed;
+  } catch (err) {
+    console.error(err);
+    if (running) setStatus(false, 'Serial Error');
+  }
+}
+
+function startServer() {
+  setStatus(true, 'Connecting...');
+  timer = setInterval(async () => {
+    try {
+      const res = await fetch(config.apiEndpoint, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.latest) {
+        const v = data.latest.v !== undefined ? Number(data.latest.v) : config.nomVoltage;
+        addSample(v, Number(data.latest.i), Number(data.latest.az), Number(data.latest.el));
+      }
+      setStatus(true, 'Server Connected');
+    } catch (err) {
+      setStatus(false, 'Server Offline');
+    }
+  }, config.pollMs);
+}
+
+async function stopAll() {
+  running = false;
+  if (timer) { clearInterval(timer); timer = null; }
+  try { if (reader) { await reader.cancel(); reader = null; } } catch (e) {}
+  try { if (port) { await port.close(); port = null; } } catch (e) {}
+  setStatus(false, 'Stopped');
+}
+
+function resetDashboard() {
+  rows = [];
+  startTime = Date.now();
+  lastSampleTime = null;
+  cumulativeWh = 0;
+
+  [liveChart, energyChart, powerChart].forEach(c => {
+    c.data.labels = [];
+    c.data.datasets.forEach(ds => ds.data = []);
+    c.update();
+  });
+
+  $('pwr').innerHTML = '-- <small>W</small>';
+  $('peakPwr').textContent = 'Peak: -- W';
+  $('volt').innerHTML = '-- <small>V</small>';
+  $('avgVolt').textContent = 'Avg: -- V';
+  $('cur').innerHTML = '-- <small>A</small>';
+  $('peakCur').textContent = 'Peak: -- A · Avg: -- A';
+  $('energy').innerHTML = '0.000 <small>Wh</small>';
+  $('eff').textContent = 'Tracking Efficiency: --%';
+  $('angles').textContent = '--° / --°';
+  $('azDetail').textContent = $('elDetail').textContent = '--°';
+  $('marker').style.left = $('marker').style.top = '50%';
+  $('logBody').innerHTML = '<tr><td class="empty" colspan="7">No readings yet. Click <strong>Start Monitoring</strong> to stream telemetry.</td></tr>';
+  $('sampleCount').textContent = '0 telemetry samples recorded';
+}
+
+$('startBtn').addEventListener('click', async () => {
+  await stopAll();
+  resetDashboard();
+  running = true;
+  const mode = $('mode').value;
+  if (mode === 'demo') startDemo();
+  else if (mode === 'serial') startSerial();
+  else startServer();
+});
+
+$('stopBtn').addEventListener('click', stopAll);
+
+$('applySettingsBtn').addEventListener('click', () => {
+  config.baudRate = Number($('baudRate').value) || 9600;
+  config.pollMs = Math.max(100, Number($('pollMs').value) || 500);
+  config.nomVoltage = Math.max(1, Number($('nomVoltage').value) || 18.0);
+  config.ratedWatts = Math.max(1, Number($('ratedWatts').value) || 25.0);
+  config.apiEndpoint = $('apiEndpoint').value.trim() || '/api/data';
+  $('mode').value = $('settingsMode').value;
+  alert('SOLARTRACK configuration updated.');
+});
+
+$('resetDataBtn').addEventListener('click', async () => {
+  await stopAll();
+  resetDashboard();
+});
+
+// 1. Export CSV
+$('csvBtn').addEventListener('click', () => {
+  if (!rows.length) return alert('No telemetry data available. Start monitoring first.');
+  const header = 'time_s,power_W,voltage_V,current_A,energy_Wh,azimuth_deg,elevation_deg';
+  const body = rows.map(r => [
+    r[0].toFixed(2), r[1].toFixed(3), r[2].toFixed(3),
+    r[3].toFixed(4), r[4].toFixed(5), r[5].toFixed(2), r[6].toFixed(2)
+  ].join(','));
+  const blob = new Blob([[header, ...body].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'solartrack_telemetry.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+// 2. Export Excel (.xlsx)
+$('xlsxBtn').addEventListener('click', () => {
+  if (!rows.length) return alert('No telemetry data available. Start monitoring first.');
+  if (typeof XLSX === 'undefined') return alert('Excel library still loading. Please try again in a moment.');
+
+  const powers = rows.map(r => r[1]);
+  const voltages = rows.map(r => r[2]);
+  const currents = rows.map(r => r[3]);
+
+  const summaryData = [
+    ['SOLARTRACK – Solar Energy Intelligence Platform'],
+    ['Generated At', new Date().toLocaleString()],
+    ['Total Samples', rows.length],
+    ['Peak Power (W)', Number(Math.max(...powers).toFixed(3))],
+    ['Average Power (W)', Number((powers.reduce((a,b)=>a+b,0)/powers.length).toFixed(3))],
+    ['Average Voltage (V)', Number((voltages.reduce((a,b)=>a+b,0)/voltages.length).toFixed(3))],
+    ['Peak Current (A)', Number(Math.max(...currents).toFixed(4))],
+    ['Total Energy Harvested (Wh)', Number(cumulativeWh.toFixed(5))]
+  ];
+
+  const telemetryHeader = ['Time (s)', 'Power (W)', 'Voltage (V)', 'Current (A)', 'Cumulative Energy (Wh)', 'Azimuth (deg)', 'Elevation (deg)'];
+  const telemetryRows = rows.map(r => [
+    Number(r[0].toFixed(2)),
+    Number(r[1].toFixed(3)),
+    Number(r[2].toFixed(3)),
+    Number(r[3].toFixed(4)),
+    Number(r[4].toFixed(5)),
+    Number(r[5].toFixed(2)),
+    Number(r[6].toFixed(2))
+  ]);
+
+  const wb = XLSX.utils.book_new();
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+  const wsData = XLSX.utils.aoa_to_sheet([telemetryHeader, ...telemetryRows]);
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'KPI Summary');
+  XLSX.utils.book_append_sheet(wb, wsData, 'Telemetry Data');
+  XLSX.writeFile(wb, 'solartrack_intelligence_report.xlsx');
+});
+
+// 3. Export PDF Report
+$('pdfBtn').addEventListener('click', () => {
+  if (!rows.length) return alert('No telemetry data available. Start monitoring first.');
+  if (!window.jspdf) return alert('PDF library still loading. Please try again in a moment.');
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  // Header Banner (Navy & Gold)
+  doc.setFillColor(7, 18, 38);
+  doc.rect(0, 0, 210, 34, 'F');
+  doc.setTextColor(245, 183, 39);
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('SOLARTRACK', 14, 15);
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Solar Energy Intelligence Platform – Performance & Telemetry Report', 14, 23);
+  doc.setFontSize(8);
+  doc.text(`Generated: ${new Date().toLocaleString()}  |  Samples: ${rows.length}`, 14, 29);
+
+  const powers = rows.map(r => r[1]);
+  const voltages = rows.map(r => r[2]);
+  const currents = rows.map(r => r[3]);
+
+  doc.setTextColor(20, 20, 20);
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('System Performance KPIs', 14, 45);
+
+  doc.autoTable({
+    startY: 49,
+    head: [['Metric', 'Measured Value']],
+    body: [
+      ['Peak Power Output', `${Math.max(...powers).toFixed(2)} W`],
+      ['Average Power Output', `${(powers.reduce((a,b)=>a+b,0)/powers.length).toFixed(2)} W`],
+      ['Average Panel Voltage', `${(voltages.reduce((a,b)=>a+b,0)/voltages.length).toFixed(2)} V`],
+      ['Peak Panel Current', `${Math.max(...currents).toFixed(3)} A`],
+      ['Cumulative Energy Harvested', `${cumulativeWh.toFixed(4)} Wh`]
+    ],
+    theme: 'grid',
+    headStyles: { fillColor: [7, 18, 38], textColor: [245, 183, 39] }
+  });
+
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Recent Telemetry Log (Last 30 Samples)', 14, doc.lastAutoTable.finalY + 12);
+
+  const recentRows = rows.slice(-30).reverse().map(r => [
+    r[0].toFixed(2),
+    r[1].toFixed(2),
+    r[2].toFixed(2),
+    r[3].toFixed(3),
+    r[4].toFixed(4),
+    r[5].toFixed(1),
+    r[6].toFixed(1)
+  ]);
+
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 16,
+    head: [['Time (s)', 'Power (W)', 'Voltage (V)', 'Current (A)', 'Energy (Wh)', 'Azimuth (°)', 'Elevation (°)']],
+    body: recentRows,
+    theme: 'striped',
+    headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255] },
+    styles: { fontSize: 8 }
+  });
+
+  doc.save('solartrack_performance_report.pdf');
+});
+
+window.addEventListener('beforeunload', () => {
+  if (timer) clearInterval(timer);
+  if (reader) reader.cancel().catch(() => {});
+  if (port) port.close().catch(() => {});
+});
+</script>
+</body>
+</html>
